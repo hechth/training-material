@@ -1,0 +1,471 @@
+{
+    "a_galaxy_workflow": "true",
+    "annotation": "AI-assisted toxicological literature analysis with the AOP-Toolkit",
+    "comments": [],
+    "creator": [
+        {
+            "class": "Person",
+            "identifier": "0000-0002-4301-6761",
+            "name": "Robin Durn\u00edk"
+        },
+        {
+            "class": "Person",
+            "identifier": "0000-0001-6744-996X",
+            "name": "Helge Hecht"
+        },
+        {
+            "class": "Organization",
+            "name": "RECETOX"
+        }
+    ],
+    "format-version": "0.1",
+    "help": "Make sure that the LLM you are using has no",
+    "license": "MIT",
+    "logo_url": "https://github.com/RECETOX/aoptk/blob/main/docs/aoptk_logo_minimal.png",
+    "name": "AOPTK download and analysis",
+    "readme": "# AOPTK Chemical List Generation\n\nThis workflow retrieves publication **full text** or **abstracts** from scientific literature databases such as **PubMed**, **PubMed Central**, and **Europe PMC**, and uses large language models (LLMs) to identify relationships between **chemicals** and a **user-defined biological effect**.\n\nThis workflow is based on the **AOPTK** Python package. The source code is available on GitHub: <https://github.com/rdurnik/aoptk>.\n\n## How the workflow works\n\n1. **Query the selected database** to retrieve publication identifiers (IDs).\n2. **Download publication data** using the retrieved IDs.\n3. **Identify relationships** between chemicals and the **user-defined biological effect** using an LLM.\n4. **Normalize chemical entities** across publications.\n5. Generate the final list of chemicals associated with the specified biological effect.\n\n> **Important:** If you query publications from a particular database (e.g. PubMed Central), you **must select the same database** in the **Download publication data** step. Publication identifiers are database-specific and may not be compatible across different databases.\n\n## LLM configuration\n\nThe workflow supports two options for running the LLM analysis:\n\n- Use **LLMs hosted on Galaxy**.\n- Use your own LLM provider by supplying **API credentials through Galaxy Credentials**.\n\n## Recommendations\n\n- For best performance, process **up to a few thousand publications per run**.\n- Some publication downloads may fail due to infrastructure limitations or temporary issues with external databases.\n- To improve the speed of literature retrieval, provide your **NCBI API key** in both the **Query literature** and **Download publication data** tools.\n\n## User input required\n\nThe following tools require your configuration before running the workflow:\n\n- **Query literature**\n- **Download publication data**\n- **Find relationships \u2013 chemicals**\n- **Normalize chemicals**\n\n## Advanced tools\n\nAll other workflow tools are preconfigured with recommended settings and **should not be modified** unless you understand the implications of changing their parameters.\n\n## Additional guidance\n\nFor detailed descriptions of the available parameters, expected inputs, and outputs, please refer to the documentation for each individual tool.",
+    "report": {
+        "markdown": "\n# Workflow Execution Report\n\n## Workflow Inputs\n```galaxy\ninvocation_inputs()\n```\n\n## Workflow Outputs\n```galaxy\ninvocation_outputs()\n```\n\n## Workflow\n```galaxy\nworkflow_display()\n```\n"
+    },
+    "steps": {
+        "0": {
+            "annotation": "Query term to search for in the literature database. Can include tags such as AND and OR or date specifics. Please investigate the syntax and advanced search capabilities of the respective database.",
+            "content_id": null,
+            "errors": null,
+            "id": 0,
+            "input_connections": {},
+            "inputs": [
+                {
+                    "description": "Query term to search for in the literature database. Can include tags such as AND and OR or date specifics. Please investigate the syntax and advanced search capabilities of the respective database.",
+                    "name": "Query Term"
+                }
+            ],
+            "label": "Query Term",
+            "name": "Input parameter",
+            "outputs": [],
+            "position": {
+                "left": 55.743170733795296,
+                "top": 0.0
+            },
+            "tool_id": null,
+            "tool_state": "{\"multiple\": false, \"validators\": [], \"parameter_type\": \"text\", \"optional\": false}",
+            "tool_version": null,
+            "type": "parameter_input",
+            "uuid": "55e642eb-3a33-4278-8995-19a7df79a954",
+            "when": null,
+            "workflow_outputs": []
+        },
+        "1": {
+            "annotation": "The biological effect to search for. This is what the chemicals detected in the literature are checked against - does chemical XYZ relate to this effect.",
+            "content_id": null,
+            "errors": null,
+            "id": 1,
+            "input_connections": {},
+            "inputs": [
+                {
+                    "description": "The biological effect to search for. This is what the chemicals detected in the literature are checked against - does chemical XYZ relate to this effect.",
+                    "name": "Effect"
+                }
+            ],
+            "label": "Effect",
+            "name": "Input parameter",
+            "outputs": [],
+            "position": {
+                "left": 0,
+                "top": 415.83048484890537
+            },
+            "tool_id": null,
+            "tool_state": "{\"multiple\": false, \"validators\": [], \"parameter_type\": \"text\", \"optional\": false}",
+            "tool_version": null,
+            "type": "parameter_input",
+            "uuid": "c4b51a69-d9fc-48e6-bb5b-a5deb9dc6c9e",
+            "when": null,
+            "workflow_outputs": []
+        },
+        "2": {
+            "annotation": "Context which to include for the analysis. This can be used to restrict the analysis to a certain method or include other facts in the prompting engine.",
+            "content_id": null,
+            "errors": null,
+            "id": 2,
+            "input_connections": {},
+            "inputs": [
+                {
+                    "description": "Context which to include for the analysis. This can be used to restrict the analysis to a certain method or include other facts in the prompting engine.",
+                    "name": "Context"
+                }
+            ],
+            "label": "Context",
+            "name": "Input parameter",
+            "outputs": [],
+            "position": {
+                "left": 0,
+                "top": 535.8304848489054
+            },
+            "tool_id": null,
+            "tool_state": "{\"multiple\": false, \"validators\": [], \"parameter_type\": \"text\", \"optional\": true}",
+            "tool_version": null,
+            "type": "parameter_input",
+            "uuid": "ad5a02e2-bf07-4569-9bec-2139043d6eef",
+            "when": null,
+            "workflow_outputs": []
+        },
+        "3": {
+            "annotation": "",
+            "content_id": "toolshed.g2.bx.psu.edu/repos/recetox/aoptk_query_literature/aoptk_query_literature/0.5.0+galaxy7",
+            "errors": null,
+            "id": 3,
+            "input_connections": {
+                "search_term": {
+                    "id": 0,
+                    "output_name": "output"
+                }
+            },
+            "inputs": [],
+            "label": null,
+            "name": "aoptk query literature",
+            "outputs": [
+                {
+                    "name": "ids",
+                    "type": "txt"
+                }
+            ],
+            "position": {
+                "left": 365.7431707337953,
+                "top": 0.0
+            },
+            "post_job_actions": {},
+            "tool_id": "toolshed.g2.bx.psu.edu/repos/recetox/aoptk_query_literature/aoptk_query_literature/0.5.0+galaxy7",
+            "tool_shed_repository": {
+                "changeset_revision": "3cec2d4045dd",
+                "name": "aoptk_query_literature",
+                "owner": "recetox",
+                "tool_shed": "toolshed.g2.bx.psu.edu"
+            },
+            "tool_state": "{\"database\": \"pmc\", \"full_text_subset\": true, \"licensing\": \"open-access\", \"preprint_mode\": \"exclude\", \"search_term\": {\"__class__\": \"ConnectedValue\"}, \"__page__\": 0, \"__rerun_remap_job_id__\": null}",
+            "tool_uuid": null,
+            "tool_version": "0.5.0+galaxy7",
+            "type": "tool",
+            "uuid": "2c77a07c-174c-4370-a246-6b0b03a57fb1",
+            "when": null,
+            "workflow_outputs": [
+                {
+                    "label": "ids",
+                    "output_name": "ids",
+                    "uuid": "711e8130-9d28-4a99-8062-505af49a4a6f"
+                }
+            ]
+        },
+        "4": {
+            "annotation": "Divide the ID list into chunks of ~50 publications for download and analysis. Having too large chunks results in a longer runtime while having too small chunks might cause issues with the LLM due to too many parallel requests.",
+            "content_id": "toolshed.g2.bx.psu.edu/repos/bgruening/split_file_to_collection/split_file_to_collection/0.5.2",
+            "errors": null,
+            "id": 4,
+            "input_connections": {
+                "split_parms|input": {
+                    "id": 3,
+                    "output_name": "ids"
+                }
+            },
+            "inputs": [
+                {
+                    "description": "runtime parameter for tool Split file",
+                    "name": "split_parms"
+                }
+            ],
+            "label": "Batch ID list",
+            "name": "Split file",
+            "outputs": [
+                {
+                    "name": "list_output_txt",
+                    "type": "input"
+                }
+            ],
+            "position": {
+                "left": 675.7431707337953,
+                "top": 0.0
+            },
+            "post_job_actions": {},
+            "tool_id": "toolshed.g2.bx.psu.edu/repos/bgruening/split_file_to_collection/split_file_to_collection/0.5.2",
+            "tool_shed_repository": {
+                "changeset_revision": "2dae863c8f42",
+                "name": "split_file_to_collection",
+                "owner": "bgruening",
+                "tool_shed": "toolshed.g2.bx.psu.edu"
+            },
+            "tool_state": "{\"split_parms\": {\"select_ftype\": \"txt\", \"__current_case__\": 5, \"input\": {\"__class__\": \"ConnectedValue\"}, \"select_mode\": {\"mode\": \"chunk\", \"__current_case__\": 0, \"chunksize\": \"20\"}, \"newfilenames\": \"split_file\", \"select_allocate\": {\"allocate\": \"byrow\", \"__current_case__\": 2}}, \"__page__\": 0, \"__rerun_remap_job_id__\": null}",
+            "tool_uuid": null,
+            "tool_version": "0.5.2",
+            "type": "tool",
+            "uuid": "5deef8d2-665f-4121-a9ba-79142bf71a2b",
+            "when": null,
+            "workflow_outputs": []
+        },
+        "5": {
+            "annotation": "Download the provided IDs of publications from PMC. Default is parsed full text downloads rather than PDFs.",
+            "content_id": "toolshed.g2.bx.psu.edu/repos/recetox/aoptk_download_publication_data/aoptk_download_publication_data/0.5.0+galaxy7",
+            "errors": null,
+            "id": 5,
+            "input_connections": {
+                "input_file": {
+                    "id": 4,
+                    "output_name": "list_output_txt"
+                }
+            },
+            "inputs": [],
+            "label": null,
+            "name": "aoptk download publication data",
+            "outputs": [
+                {
+                    "name": "publications",
+                    "type": "input"
+                }
+            ],
+            "position": {
+                "left": 985.7431707337953,
+                "top": 0.0
+            },
+            "post_job_actions": {},
+            "tool_id": "toolshed.g2.bx.psu.edu/repos/recetox/aoptk_download_publication_data/aoptk_download_publication_data/0.5.0+galaxy7",
+            "tool_shed_repository": {
+                "changeset_revision": "f129d62ccdf9",
+                "name": "aoptk_download_publication_data",
+                "owner": "recetox",
+                "tool_shed": "toolshed.g2.bx.psu.edu"
+            },
+            "tool_state": "{\"input_file\": {\"__class__\": \"ConnectedValue\"}, \"literature\": {\"database\": \"pmc\", \"__current_case__\": 2, \"type_choice\": \"publications\"}, \"__page__\": 0, \"__rerun_remap_job_id__\": null}",
+            "tool_uuid": null,
+            "tool_version": "0.5.0+galaxy7",
+            "type": "tool",
+            "uuid": "5ad00a3c-cd39-43f1-ab12-27cc9a726a4c",
+            "when": null,
+            "workflow_outputs": []
+        },
+        "6": {
+            "annotation": "The main analysis step. This step runs the chemical identification and relationship finding. By default, only causation is used.",
+            "content_id": "toolshed.g2.bx.psu.edu/repos/recetox/aoptk_find_relationships_chemicals/aoptk_find_relationships_chemicals/0.5.0+galaxy7",
+            "errors": null,
+            "id": 6,
+            "input_connections": {
+                "input_source|analysis_purpose|effects_0|effect": {
+                    "id": 1,
+                    "output_name": "output"
+                },
+                "input_source|analysis_purpose|prompt_specification": {
+                    "id": 2,
+                    "output_name": "output"
+                },
+                "input_source|input_collection": {
+                    "id": 5,
+                    "output_name": "publications"
+                }
+            },
+            "inputs": [
+                {
+                    "description": "runtime parameter for tool aoptk find relationships chemicals",
+                    "name": "input_source"
+                }
+            ],
+            "label": null,
+            "name": "aoptk find relationships chemicals",
+            "outputs": [
+                {
+                    "name": "relationships_collection",
+                    "type": "input"
+                },
+                {
+                    "name": "chemicals_collection",
+                    "type": "input"
+                }
+            ],
+            "position": {
+                "left": 360,
+                "top": 245.83048484890537
+            },
+            "post_job_actions": {},
+            "tool_id": "toolshed.g2.bx.psu.edu/repos/recetox/aoptk_find_relationships_chemicals/aoptk_find_relationships_chemicals/0.5.0+galaxy7",
+            "tool_shed_repository": {
+                "changeset_revision": "33dea19b97c9",
+                "name": "aoptk_find_relationships_chemicals",
+                "owner": "recetox",
+                "tool_shed": "toolshed.g2.bx.psu.edu"
+            },
+            "tool_state": "{\"input_source\": {\"input_mode\": \"collection\", \"__current_case__\": 1, \"input_collection\": {\"__class__\": \"ConnectedValue\"}, \"model_selector\": {\"model_source\": \"builtin\", \"__current_case__\": 0, \"model\": \"gpt-oss-120b-llmlb-freiburg\"}, \"analysis_purpose\": {\"method\": \"relationships_chemicals\", \"__current_case__\": 0, \"effects\": [{\"__index__\": 0, \"effect\": {\"__class__\": \"ConnectedValue\"}}], \"prompt_specification\": {\"__class__\": \"ConnectedValue\"}, \"relationship_types\": \"causative\"}}, \"__page__\": 0, \"__rerun_remap_job_id__\": null}",
+            "tool_uuid": null,
+            "tool_version": "0.5.0+galaxy7",
+            "type": "tool",
+            "uuid": "b63b39cb-c5d5-4764-ab5a-f338894f63fb",
+            "when": null,
+            "workflow_outputs": []
+        },
+        "7": {
+            "annotation": "",
+            "content_id": "__FLATTEN__",
+            "errors": null,
+            "id": 7,
+            "input_connections": {
+                "input": {
+                    "id": 6,
+                    "output_name": "relationships_collection"
+                }
+            },
+            "inputs": [],
+            "label": null,
+            "name": "Flatten collection",
+            "outputs": [
+                {
+                    "name": "output",
+                    "type": "input"
+                }
+            ],
+            "position": {
+                "left": 670,
+                "top": 245.83048484890537
+            },
+            "post_job_actions": {},
+            "tool_id": "__FLATTEN__",
+            "tool_state": "{\"input\": {\"__class__\": \"ConnectedValue\"}, \"join_identifier\": \"_\", \"__page__\": 0, \"__rerun_remap_job_id__\": null}",
+            "tool_uuid": null,
+            "tool_version": "1.0.0",
+            "type": "tool",
+            "uuid": "d8b5a382-ba0d-4def-8d09-6093f91ab062",
+            "when": null,
+            "workflow_outputs": []
+        },
+        "8": {
+            "annotation": "Combine all individual results from the analyses into a single file.",
+            "content_id": "toolshed.g2.bx.psu.edu/repos/nml/collapse_collections/collapse_dataset/5.1.0",
+            "errors": null,
+            "id": 8,
+            "input_connections": {
+                "input_list": {
+                    "id": 7,
+                    "output_name": "output"
+                }
+            },
+            "inputs": [],
+            "label": null,
+            "name": "Collapse Collection",
+            "outputs": [
+                {
+                    "name": "output",
+                    "type": "input"
+                }
+            ],
+            "position": {
+                "left": 980,
+                "top": 245.83048484890537
+            },
+            "post_job_actions": {},
+            "tool_id": "toolshed.g2.bx.psu.edu/repos/nml/collapse_collections/collapse_dataset/5.1.0",
+            "tool_shed_repository": {
+                "changeset_revision": "90981f86000f",
+                "name": "collapse_collections",
+                "owner": "nml",
+                "tool_shed": "toolshed.g2.bx.psu.edu"
+            },
+            "tool_state": "{\"filename\": {\"add_name\": false, \"__current_case__\": 1}, \"input_list\": {\"__class__\": \"ConnectedValue\"}, \"one_header\": true, \"__page__\": 0, \"__rerun_remap_job_id__\": null}",
+            "tool_uuid": null,
+            "tool_version": "5.1.0",
+            "type": "tool",
+            "uuid": "d0aec503-fc67-4309-9dd0-7bf2dacf443d",
+            "when": null,
+            "workflow_outputs": []
+        },
+        "9": {
+            "annotation": "Normalize chemical names by mapping them to pubchem, selecting a common heading for synonyms. This enables matching chemical entities across publications in the final summary step.",
+            "content_id": "toolshed.g2.bx.psu.edu/repos/recetox/aoptk_normalize_chemicals/aoptk_normalize_chemicals/0.5.0+galaxy7",
+            "errors": null,
+            "id": 9,
+            "input_connections": {
+                "normalization_method|input_file": {
+                    "id": 8,
+                    "output_name": "output"
+                }
+            },
+            "inputs": [
+                {
+                    "description": "runtime parameter for tool aoptk normalize chemicals",
+                    "name": "normalization_method"
+                }
+            ],
+            "label": null,
+            "name": "aoptk normalize chemicals",
+            "outputs": [
+                {
+                    "name": "normalized_chemicals",
+                    "type": "tabular"
+                }
+            ],
+            "position": {
+                "left": 1290,
+                "top": 245.83048484890537
+            },
+            "post_job_actions": {},
+            "tool_id": "toolshed.g2.bx.psu.edu/repos/recetox/aoptk_normalize_chemicals/aoptk_normalize_chemicals/0.5.0+galaxy7",
+            "tool_shed_repository": {
+                "changeset_revision": "b24d3e8fe155",
+                "name": "aoptk_normalize_chemicals",
+                "owner": "recetox",
+                "tool_shed": "toolshed.g2.bx.psu.edu"
+            },
+            "tool_state": "{\"normalization_method\": {\"method\": \"pubchem\", \"__current_case__\": 0, \"input_file\": {\"__class__\": \"ConnectedValue\"}, \"column_name\": \"2\"}, \"__page__\": 0, \"__rerun_remap_job_id__\": null}",
+            "tool_uuid": null,
+            "tool_version": "0.5.0+galaxy7",
+            "type": "tool",
+            "uuid": "91e64e72-0977-4904-9dfb-4d893736017a",
+            "when": null,
+            "workflow_outputs": []
+        },
+        "10": {
+            "annotation": "Generate the final aggregated summary for the study.",
+            "content_id": "toolshed.g2.bx.psu.edu/repos/recetox/aoptk_final_modification/aoptk_final_modification/0.5.0+galaxy7",
+            "errors": null,
+            "id": 10,
+            "input_connections": {
+                "input_file": {
+                    "id": 9,
+                    "output_name": "normalized_chemicals"
+                }
+            },
+            "inputs": [],
+            "label": null,
+            "name": "aoptk summarize results",
+            "outputs": [
+                {
+                    "name": "final_outputs",
+                    "type": "input"
+                }
+            ],
+            "position": {
+                "left": 1600,
+                "top": 245.83048484890537
+            },
+            "post_job_actions": {},
+            "tool_id": "toolshed.g2.bx.psu.edu/repos/recetox/aoptk_final_modification/aoptk_final_modification/0.5.0+galaxy7",
+            "tool_shed_repository": {
+                "changeset_revision": "d620536a307b",
+                "name": "aoptk_final_modification",
+                "owner": "recetox",
+                "tool_shed": "toolshed.g2.bx.psu.edu"
+            },
+            "tool_state": "{\"as_excel\": false, \"column_name\": \"5\", \"input_file\": {\"__class__\": \"ConnectedValue\"}, \"__page__\": 0, \"__rerun_remap_job_id__\": null}",
+            "tool_uuid": null,
+            "tool_version": "0.5.0+galaxy7",
+            "type": "tool",
+            "uuid": "f415f5e9-bb22-4a02-8989-1b754aebd2d1",
+            "when": null,
+            "workflow_outputs": [
+                {
+                    "label": "final_outputs",
+                    "output_name": "final_outputs",
+                    "uuid": "be9d4fd9-36a6-4997-a749-bc62a1f0b71c"
+                }
+            ]
+        }
+    },
+    "tags": [
+        "computational-chemistry"
+    ],
+    "uuid": "addba9ae-462e-40c8-93f0-606e542a4db4",
+    "version": 23
+}
