@@ -44,18 +44,25 @@ contributions:
      reworded in your own voice, and pilot-run before PR - see AI-policy.md.
      Search for "TODO(author)" markers below. -->
 
-The Adverse Outcome Pathway Toolkit (AOPTK) is a modular pipeline for AI-assisted analysis of
-toxicological and biomedical literature {% cite Durnik2026aoptk %}.
-Starting from a query term, AOPTK retrieves publication identifiers from literature databases,
-downloads abstracts, parsed full text or PDFs, extracts chemicals and chemical-effect
-relationships with large language models (LLMs), normalises chemical names, and consolidates
-the per-publication results into a study-level summary.
+The Adverse Outcome Pathway Toolkit (AOPTK) is a modular pipeline for AI-assisted analysis of toxicological and biomedical literature {% cite Durnik2026aoptk %}.
+Starting from a query term, AOPTK retrieves publication identifiers from literature databases, downloads abstracts, parsed full text or PDFs, extracts chemicals and chemical-effect relationships with large language models (LLMs), normalises chemical names, and consolidates the per-publication results into a study-level summary.
 
 The basic sequence is: search literature → obtain publication IDs → download abstracts, parsed
 full text, or PDFs → parse PDFs when required → identify chemicals and/or relationships →
 normalise chemical identifiers → consolidate and summarise results.
 Each stage produces a dataset that can be inspected, reused, combined with other searches, or
 processed by a later tool - AOPTK in Galaxy is a modular workflow, not a black box.
+
+Throughout this training, you will learn how to use the AOPTK for your literature search.
+If you're running this training on usegalaxy.eu or usegalaxy.cz, you can use the built-in LLMs available.
+In case you're running this elsewhere, you might need your own LLM.
+AOPTK supports the OpenAI API specification - so if you have a URL for an endpoint and an API key, you're good to go.
+Be aware that any costs or rate limits that apply through your LLM provider also apply for using it on Galaxy.
+So make sure you know your cost model, since running extensive text analysis might become very expensive on a pay-per-token basis.
+
+Using shared infrastructure means there are restrictions. Some of the built in LLM providers are limited to a fixed number of sessions in parallel.
+This is particularly relevant for the chemical-relationship analysis.
+So be mindful with the resources - sometimes limiting parallel execution to lower numbers will yield better results. 
 
 > <comment-title>Platforms, versions and reproducibility</comment-title>
 >
@@ -92,15 +99,18 @@ are not perfectly interchangeable.
 > <hands-on-title>Query a literature database</hands-on-title>
 >
 > 1. Create a new history.
+>
 >    {% snippet faqs/galaxy/histories_create_new.md %}
+>
 > 2. Go to **{% icon tool %} [aoptk query literature](toolshed.g2.bx.psu.edu/repos/recetox/aoptk_query_literature/aoptk_query_literature/0.5.0+galaxy7)**
 >    - *"Search term"*: `gap junction intercellular communication` <!-- TODO(author): final toy query for the tutorial run -->
 >    - *"Literature database"*: `PubMed Central (PMC)`
 >    - *"Include preprints"*: `Exclude preprints` <!-- TODO(author): verify exact option labels -->
 >    - *"Licence"*: `Only open-access` <!-- TODO(author): verify exact option labels -->
 >    - *"Only include publications with full text"*: `Yes`
-> 3. Rename the ID list output to `publication IDs` so its size (number of records) is easy to read.
->    {% snippet faqs/galaxy/datasets_rename.md name="publication IDs" %}
+> 3. Rename the ID list output to `publication_ids` so its size (number of records) is easy to read.
+>
+>    {% snippet faqs/galaxy/datasets_rename.md name="publication_ids" %}
 >
 {: .hands_on}
 
@@ -111,7 +121,7 @@ are not perfectly interchangeable.
 > interface before running the query in Galaxy.
 {: .tip}
 
-> <question-title></question-title>
+> <question-title>Why are the numbers of IDs returned different?</question-title>
 >
 > 1. The number of IDs returned by the tool differs from the count shown by the database's
 >    web portal for the same query. What could explain this?
@@ -122,6 +132,8 @@ are not perfectly interchangeable.
 > >    applies explicit filters (preprints, licence, full-text availability) that the web
 > >    portal session may not have applied. Check database-specific results rather than
 > >    assuming the same query returns the same records.
+> >    Also, some of the publications might have moved or are no longer available, which
+> >    is not displayed properly in the website.
 > {: .solution}
 {: .question}
 
@@ -163,6 +175,39 @@ publication into a Galaxy collection.
 > {: .solution}
 {: .question}
 
+In case of downloading PDF documents, we still need to parse these into the txt format in order to feed them into the analysis pipeline.
+AOPTK uses `pymupdf` and `docling` to parse PDF files into text.
+
+> <comment-title>Tables in publications</comment-title>
+> It should be noted that tables are treated eventually differently across individual publications, depending of how they are embedded.
+> Tables that are included as text will be included natively, images will not be parsed by default.
+{: .comment}
+
+> <hands-on-title>Parse the downloaded PDFs</hands-on-title>
+>
+> Only needed if you downloaded PDFs; skip this step if you downloaded parsed full text.
+>
+> 1. Go to **{% icon tool %} [aoptk parse PDF](toolshed.g2.bx.psu.edu/repos/recetox/aoptk_parse_pdf/aoptk_parse_pdf/0.5.0+galaxy7)**
+>    - {% icon param-files %} *"PDF collection to parse"*: the downloaded PDF collection
+>    - *"Use an LLM for scanned PDFs"*: `No` - enable only when pages are image scans
+>      rather than machine-readable text (it costs time)
+>
+{: .hands_on}
+
+> <question-title></question-title>
+>
+> 1. Why does parsing some PDFs require an LLM?
+>
+> > <solution-title></solution-title>
+> >
+> > 1. Normal PDFs contain a machine-readable text layer, which the parser extracts
+> >    directly. But scans of old books and articles often consist of a single image of
+> >    the page per PDF page - there is no text layer to extract. In that case the tool
+> >    feeds the page image to a multimodal LLM, which transcribes it into text in the
+> >    background, so the downstream text-based screening tools can process it.
+> {: .solution}
+{: .question}
+
 </div>
 
 <div class="Bring-your-own-PDFs" markdown="1">
@@ -175,7 +220,14 @@ The LLM tools operate on extracted text - they do not reason over a raw PDF file
 
 > <hands-on-title>Parse your own PDFs</hands-on-title>
 >
-> 1. Upload one or more PDFs. {% snippet faqs/galaxy/datasets_upload_files_manually.md %}
+> 1. Create a new history, if you didn't look for IDs from publications before and are starting from a clean slate.
+>
+>    {% snippet faqs/galaxy/histories_create_new.md %}
+>
+> 2. Upload one or more PDFs.
+>
+>    {% snippet faqs/galaxy/datasets_upload.md %}
+>
 > 2. Go to **{% icon tool %} [aoptk parse PDF](toolshed.g2.bx.psu.edu/repos/recetox/aoptk_parse_pdf/aoptk_parse_pdf/0.5.0+galaxy7)**
 >    - {% icon param-files %} *"PDF collection to parse"*: your uploaded PDFs (as a list collection)
 >    - *"Use an LLM for scanned PDFs"*: `No` - enable only when pages are image scans
@@ -183,20 +235,37 @@ The LLM tools operate on extracted text - they do not reason over a raw PDF file
 >
 {: .hands_on}
 
+> <comment-title>Tables in publications</comment-title>
+> It should be noted that tables are treated eventually differently across individual publications, depending of how they are embedded.
+> Tables that are included as text will be included natively, images will not be parsed by default.
+{: .comment}
+
+> <question-title></question-title>
+>
+> 1. Why does parsing some PDFs require an LLM?
+>
+> > <solution-title></solution-title>
+> >
+> > 1. Normal PDFs contain a machine-readable text layer, which the parser extracts
+> >    directly. But scans of old books and articles often consist of a single image of
+> >    the page per PDF page - there is no text layer to extract. In that case the tool
+> >    feeds the page image to a multimodal LLM, which transcribes it into text in the
+> >    background, so the downstream text-based screening tools can process it.
+> {: .solution}
+{: .question}
+
 </div>
 
-## Batching large collections {:.no_toc}
+## Batching large collections
 
-Running a tool on a collection can create one job per item, which is convenient for
-independent work but can overload shared LLM API limits.
-Use Galaxy's Split file to dataset collection tool to create manageable sub-collections;
-the training demonstration used roughly 50-70 IDs per chunk.
+Running a tool on a collection can create one job per item, which is convenient for independent work but can overload shared LLM API limits.
+Use Galaxy's Split file to dataset collection tool to create manageable sub-collections; the training demonstration uses roughly 50-70 IDs per chunk.
 
-> <warning-title>More parallel is not always faster</warning-title>
+> <warning-title>More parallel jobs is not always faster</warning-title>
 >
 > Shared API keys, model rate limits and other applications using the same key can cause
 > failed requests. Start with a small pilot batch, then scale cautiously. The AOPTK analysis
-> retries a failed item up to five times, but retrying against a rate limit makes things worse.
+> retries a failed item up to five times, but retrying against a rate limit might make things worse.
 {: .warning}
 
 > <hands-on-title>Split a large ID list into chunks</hands-on-title>
@@ -211,10 +280,17 @@ the training demonstration used roughly 50-70 IDs per chunk.
 >
 {: .hands_on}
 
+After either downloading the literature from a database (and eventual PDF parsing) or downloading and parsing the PDF documents, we can start with the analysis.
+AOPTK was developed to screen large amounts of scientific documents for mentionings of chemicals and to study the relationship of these chemicals to specific biological effects (e.g., key events, adverse outcomes).
+The software offers various options - screen only for chemicals, provide your own list of chemicals and look for relationships to health effects or let the LLM detect the chemicals and described links to health effects directly from the text.
+All modes support bringing your own LLM or using the built-in ones.
+
 # Screen chemicals and relationships
 
-The screening tool applies a prompt template to each text file and requests a strict
-machine-readable response. Decide the analysis mode first:
+Internally, the screening tool applies a prompt `template` to each text file and requests a strict machine-readable response.
+The prompt can be further customized using the free text field to further specify the analysis.
+Note that that part is appended *in verbatim* to the prompt - whatever is specified there could also be detrimental to the analysis, or provide exactly the detail that is needed for this specific use-case.
+Decide the analysis mode first:
 
 | Research situation | Approach |
 | --- | --- |
