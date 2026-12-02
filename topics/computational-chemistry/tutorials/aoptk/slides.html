@@ -1,0 +1,323 @@
+---
+layout: tutorial_slides
+logo: GTN
+
+title: AI-assisted toxicological literature analysis with the AOP-Toolkit
+
+# TODO(author): questions/objectives/key_points are copied from tutorial.md -
+# the layout renders them automatically as opening/closing slides. Shorten or
+# reword them for the spoken deck if you prefer slides-specific wording.
+questions:
+  - How can I search literature databases and download publication text in Galaxy?
+  - How can a large language model (LLM) extract chemical names and chemical-effect relationships from publications?
+  - How do I handle PDFs that are not available as parsed full text?
+  - How do I turn per-publication screening results into a traceable study-level result table?
+
+objectives:
+  - Retrieve a defined set of publication IDs from PubMed Central / Europe PMC / PubMed with an explicit preprint, licence and full-text policy
+  - Obtain publication text as abstracts, parsed full text, or parsed PDFs, and batch large ID lists with dataset collections
+  - Run LLM-based chemical identification and chemical-effect relationship screening on a manageable batch
+  - Normalise extracted chemical names with PubChem *after* relationship screening, and consolidate per-paper tables into a study-level summary with publication-level evidence
+
+key_points:
+  - "Search for publication IDs first: ID lists can be combined, compared, split and reused for abstract-first or full-text-first strategies"
+  - The LLM screening steps are text-in/text-out extraction, not chemical verification - treat outputs as candidate mentions
+  - Keep the authors' original chemical wording during relationship screening and normalise names afterwards
+  - Collapse, Unique and AOPTK summarisation are different operations - only summarisation keeps publication-level evidence and counts
+  - Large LLM batches can hit shared API rate limits - start with a small pilot batch and scale cautiously
+
+contributions:
+  authorship:
+    - hechth
+    # TODO(author): add co-author GTN usernames once they are registered in CONTRIBUTORS.yaml
+---
+
+<!-- Converted 2026-12-02 from the author's own Marp deck
+     (~/dev/aoptk-ufz-slides/slides.marp.md, talk of 2026-10-07).
+     TODO(author): the layout renders ??? presenter notes in presenter view
+     (and would narrate them with video: true) - there are none yet; add your
+     own speaker notes where you need them. Review all image alt texts. -->
+
+# How it started
+
+[Towards Bayesian-based **quantitative adverse outcome pathways** using in vitro **data from open literature** and continuous variables: a case example for liver fibrosis](https://doi.org/10.1093/toxsci/kfag090)
+
+→ enriching the (well established) [AOP 38](https://aopwiki.org/aops/38#aop_title) with quantitative information and models
+
+.center[
+.image-75[
+![AOP 38 overview diagram](images/aop38.png)
+]
+]
+
+---
+
+| Step | Publications | % |
+|------|--------------|---|
+| Conducted 27 searches (e.g., different terms, databases, ...) | 1857 | 100|
+| Initial screening and filtering | 81 | **4.3**|
+| Extracting quantitative information | 19 | **1** |
+
+→ the vast majority of initially retrieved publications were **not relevant**
+→ great potential for automation
+
+---
+
+# State of the Art
+
+1. Literature review largely manual without requiring extenstive expert knowledge for first preliminary screening → major limitation regarding sacability
+2. Increasing accessibility of LLM deployments through academic clouds (e.g., Czech eInfra & University of Freiburg HPC)
+3. Existing tools limited to other domains (e.g., [INDRA](https://github.com/gyorilab/indra)) or not FAIR (e.g., [AOPHelpFinder](https://aop-helpfinder.u-paris-sciences.fr/index.php))
+
+???
+
+Requirements identified at the time:
+
+1. Retrieval of literature from multiple sources, including full text and abstracts.
+2. Ability to parse PDFs to work with closed-access papers and old publications.
+3. Flexible analysis pipelines using *traditional* algorithms and LLMs
+
+---
+
+# The birth of `aoptk`
+
+The first prototype (Galaxy) tools ...
+1. Publication Tracker ← track literature searches
+2. Chemical Identifier ← screening abstracts for chemicals of interest
+
+... but too volatile, fragile and complex!
+
+---
+
+→ repeated code with minor differences across tools;
+→ inconsistent data representations;
+→ varying input and output formats;
+→ changes and restrictions of literature database endpoints;
+
+---
+
+# How can we do this better?
+
+---
+
+# The Workflow
+
+1. Query literature databases → ids (pmc / pubmed / doi)
+2. Download → files (txt / xml / pdf)
+3. Parsing → publications (txt)
+4. Literature analysis
+   1. Named entity recognition (NER) → `chemicals` (objects)
+   2. Linking entitites to user-defined effects → `statements` (objects)
+5. *Normalize* chemical entitites across corpus → `chemicals` (object)
+6. Generate report → file (xlsx / tsv / csv)
+
+---
+
+# Further issues
+
+1. Making analysis efficient → store results (downloads, parsed PDFs) in an accessible manner.
+2. Asynchronous work for lengthy download and analysis steps → move to the cloud.
+3. Make LLM infrastructure accessible and configurable → [OpenAI endpoint](https://github.com/openai/openai-openapi) specification.
+4. Managing dependencies → SpaCy and HuggingFace pipeline becoming heavy.
+
+---
+
+# The solution - Modular archtitecture
+
+- Abstraction layer for databases (query and download)
+- Abstraction layer for analysis (chemical identification and relationship finding)
+- Applying object-oriented programming (OOP) principles to model domain objects (e.g., chemicals, publications, abstracts, ...)
+- Split implementation across two packages - slim main [`aoptk`](https://github.com/rdurnik/aoptk) package with abstractions and OpenAI-based LLM client and [`aoptk-ext`](https://github.com/rdurnik/aoptk_ext) with `SpaCy` and `HuggingFace` modules
+
+---
+
+# The `literature` Module
+
+.center[
+.image-75[
+![Overview diagram of the aoptk literature module](images/aoptk_literature.svg)
+]
+]
+
+---
+
+# The `analysis` Module
+
+.center[
+.image-75[
+![Overview diagram of the aoptk core analysis module](images/aoptk_core.svg)
+]
+]
+
+---
+
+# The solution - Galaxy
+
+- Downloads and parsed papers are tracked in History.
+- Processing happens on HPC in the cloud → more stable and robust than user's PC
+- New *credential* system to allow users to connect to their own LLM deployment (e.g., [blablador.fz-juelich.de](https://sdlaml.pages.jsc.fz-juelich.de/ai/guides/blablador_api_access/))
+- Built-in LLM servers in [usegalaxy.eu](https://usegalaxy.eu) and [usegalaxy.cz](https://usegalaxy.cz) to make models accessible.
+- FAIRification "for free" with RO-Crates and so on ...
+
+---
+
+<!-- TODO(author): figure-only slide - give it a heading or merge it into the
+     previous slide. -->
+
+.center[
+.image-90[
+![AOPTK tools and analysis history in the Galaxy interface](images/aoptk_galaxy_screenshot.png)
+]
+]
+
+---
+
+<!-- TODO(author): figure-only slide - say which figure of the preprint this is
+     and why it is shown here. -->
+
+.center[
+.image-75[
+![Figure 3 of the AOPTK Bioinformatics preprint](images/bioinformatics_fig3.png)
+]
+]
+
+---
+
+# The use-cases
+
+---
+
+# Case Study A: Comparison against expert-curated list of chemicals
+
+[*Sovadinová, I., Upham, B. L., Trosko, J. E., & Babica, P. (2021).* Applicability of Scrape Loading-Dye Transfer Assay for Non-Genotoxic Carcinogen Testing. International Journal of Molecular Sciences, 22(16), 8977](https://www.mdpi.com/1422-0067-22-16/8977)
+→ expert curated review covering 86+ papers and 328 chemicals and their effect on gap junction intercellular communication (GJIC)
+→ benchmark LLM vs. original review authors on analysing the same corpus
+
+---
+
+.pull-right[
+.image-75[
+![Venn diagram comparing chemicals found by the LLM with the chemicals curated in the expert review](images/venn.png)
+]
+]
+
+→ 758 entities (LLM) vs 328 (review)
+→ consensus on 239 chemicals
+→ conflicts on 18 chemicals (14 ambiguous)
+
+500 entities **couldn’t be matched** across for assessment → NER detects common names, groups, substances, database ids, abbreviations, ...
+
+---
+
+# Case Study B: Large-scale analysis of open access literature
+Systematical analyse the full texts of open-access publications retrieved using the following search term (1124 records in PubMed Central):
+
+> gap junction intracellular communication inhibition [Title/Abstract] AND 2020-01-01:2026-07-08[dp]
+
+→ identified 3335 unique chemical structures described via InChI out of which 157 could be directly linked to inhibition (or no inhibition) of GJIC.
+
+---
+
+| name | inhibition | name | no-inhibition |
+|------|------------|------|---------------|
+|carbenoxolone | 51 | *cid 91691126* | 4 |
+|mefloquine | 10 | **tat-gap19** | 3 |
+|glycyrrhetinic acid| 7 | d-glucose | 2 |
+|meclofenamic acid | 7 | spermine | 2 |
+|1-octanol |6 | calmidazolium | 2 |
+|quinine | 6| (+)-boldine |2 |
+|**gap27** | 5 | boldine hydrochloride| 2 |
+
+→ consistently validated pharmacological tools for inhibiting gap junction intercellular communication
+
+---
+
+# Case Study C: Mapping AOPs to organ systems
+
+.center[
+.image-75[
+![Adverse Outcome Pathways overview from AOP-Wiki](images/aopwiki.png)
+]
+]
+
+---
+
+# What's next?
+
+---
+
+# Abstract Statements
+Prompt engine leverages following templated structure:
+> statement = subject - predicate - object - qualifier
+
+statement   ↔ `Relationship`
+subject     ↔ `Chemical`
+predicate   ↔ `RelationshipType`
+object      ↔ `Effect`
+qualitifer  ↔ `str`
+
+.pull-right[
+.image-45[
+![RelationshipType values used in the statement prompt template](images/relatioship_type.png)
+]
+]
+
+---
+
+# New Domains
+- new statement structure allows extension beyond AOPs and chemistry domain
+→ e.g., adding `Disease` or `Person` as the subject/object roles
+- implementing additional literature databases for digital humanities
+→ HAL, OpenAlex, ERIC (US Education), Persée, OAPEN
+→ extend metadata model with URLs and add a **generalized PDF fetcher**.
+
+---
+
+# Re-using Annotations
+
+.image-50[
+![Europe PMC SciLite annotation interface](images/scilite_left.png)
+]
+→ map AOPTK outputs to ontology terms with [EBI Zooma](https://www.ebi.ac.uk/spot/zooma/) service (also on Galaxy)
+→ submit ontology-mapped terms back to EuropePMC as SciLite annotations
+
+---
+
+# From cellular changes to liver cancer
+
+.center[
+.image-75[
+![Project diagram linking cellular changes to liver cancer](images/project.png)
+]
+]
+
+---
+
+# Acknowledgements
+
+.pull-right[
+.image-90[
+![Photo of the AOPTK project team](images/people.png)
+]
+]
+
+- **Robin Durník** - PhD Student
+- Pavel Babica
+- Iva Sovadinová
+- **Lola Bajard** - consultant
+- Helge Hecht - consultant
+- Luděk Bláha - supervisor
+
+---
+
+<!-- TODO(author): the grant boilerplate had no slide heading in the source
+     deck - add one if you keep this slide. -->
+
+Authors thank the RECETOX Research Infrastructure (No LM2023069) financed by the Ministry of Education, Youth and Sports, and the Operational Programme Research, Development and Education (the CETOCOEN EXCELLENCE project No. CZ.02.1.01/0.0/0.0/17_043/0009632) for supportive background. The work was supported from project SALVAGE (CZ.02.01.01/00/22_008/0004644) financed by MEYS – Co-funded by the European Union. This work was also supported from the European Union’s Horizon 2020 research and innovation program under grant agreement No 857560 (CETOCOEN Excellence) and from Partnership for the Assessment of Risks from Chemicals (PARC) under the Horizon Europe Programme, Grant Agreement No. 101057014. Views and opinions expressed are however those of the author(s) only and do not necessarily reflect those of the European Union or HADEA. Neither the European Union nor the granting authority can be held responsible for them.
+
+<!-- TODO(author): dropped from the conference version, re-add if wanted: the
+     Marp title slide (the GTN layout now generates title and contributors
+     automatically), the per-slide header and footer, the commented
+     "Requirements" slide (moved into presenter notes under "State of the
+     Art"), the "Sections" storyline outline comment, and the closing bioRxiv
+     and Bioinformatics-submission screenshot slide. -->
