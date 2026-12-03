@@ -139,7 +139,7 @@ are not perfectly interchangeable.
 
 # Get the publication text
 
-{% include _includes/cyoa-choices.html option1="Download-from-databases" option2="Bring-your-own-PDFs" default="Download-from-databases" text="Do you want to retrieve text from open-access databases, or analyse PDFs from your own collection (e.g. closed-access papers)?" %}
+{% include _includes/cyoa-choices.html option1="Download-from-databases" option2="Bring-your-own-PDFs" default="Download-from-databases" text="Do you want to retrieve text from open-access databases, or analyse PDFs from your own collection (e.g. closed-access papers)?" disambiguation="databases" %}
 
 <div class="Download-from-databases" markdown="1">
 
@@ -306,7 +306,7 @@ Decide the analysis mode first:
 | Both an untargeted and a predefined-list screen | after literature retrieval, split into two parallel analysis tracks, then integrate the results |
 | Preserve the wording used by authors | run relationship screening before normalising chemical names |
 
-{% include _includes/cyoa-choices.html option1="Chemicals-and-relationships" option2="Relationships-with-list" option3="Chemicals-only" default="Chemicals-and-relationships" text="Which screening do you need: untargeted discovery of chemicals together with relationships (the workflow default), a relationship screen against a predefined chemical list, or chemical identification only?" %}
+{% include _includes/cyoa-choices.html option1="Chemicals-and-relationships" option2="Relationships-with-list" option3="Chemicals-only" default="Chemicals-and-relationships" text="Which screening do you need: untargeted discovery of chemicals together with relationships (the workflow default), a relationship screen against a predefined chemical list, or chemical identification only?" disambiguation="analysis" %}
 
 <div class="Chemicals-and-relationships" markdown="1">
 
