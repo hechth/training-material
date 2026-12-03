@@ -289,6 +289,7 @@ All modes support bringing your own LLM or using the built-in ones.
 > The openai-openapi repository publishes a formal, machine-readable description of OpenAI's API — every endpoint with the exact structure of requests and responses, and no commentary.
 > It defines precisely how your own tools are connected to a model: how a tool is described, how the model signals that it wants to use one, and how the result is returned so the conversation continues; its Python counterpart, the openai package installed with pip install openai, lets you use those same conventions in just a few lines of code.
 > See [the OpenAI API specification](github.com/openai/openai-openapi) and [python API](github.com/openai/openai-python) for more details.
+>
 {: .details}
 
 # Screen chemicals and relationships
@@ -315,9 +316,9 @@ Decide the analysis mode first:
 >    - *"Input type"*: `Collection` to spin up one job per batch - means we pass a collection of collections here; use `Single` if you want to run the analysis for every individual publication
 >    - {% icon param-collection %} *"Texts to analyze"*: the downloaded/parsed texts
 >    - *"Model source"*: `Models provided through Galaxy` - to use the built in models
->    - *"Model"*: keep the built-in default (`gpt-oss-120b`) - note that this is subject to change and might be a different model by the time you're absolving this tutorial <!-- TODO(author): verify which models are available on your target instance -->
+>    - *"Model"*: keep the built-in default (`gpt-oss-120b`) - note that this is subject to change and might be a different model by the time you're absolving this tutorial
 >    - *"Analysis goal"*: `Identify chemicals and relationships` <!-- TODO(author): verify option label -->
->    - *"Biological effect(s)"*: `inhibition of gap junction intercellular communication (GJIC)` <!-- TODO(author): verify param label of the effects repeat -->
+>    - *"Effect"*: `inhibition of gap junction intercellular communication` - the effect(s) to use, multiple can be added by clicking on the *+ Insert Effect* button
 >    - *"Relationship types"*: `causative` (multiple can be selected) <!-- TODO(author): verify param label -->
 >    - *"Additional instructions"*: `WB-F344 rat liver epithelial cells; scrape-loading dye transfer technique` <!-- TODO(author): verify param label -->
 >
